@@ -30,9 +30,12 @@ const Navigation = <T extends PageInterface>({ router, items, children }: Props<
     const { asPath } = router
     const { isSection, hasChildren, getChildren } = createNavigationUtils<T>()
     const navItems = items.map((page, i) => {
-        page.link = linkify(page.link)
-        const current = page.link === asPath
-        const section = isSection(page, asPath)
+        const link = linkify(page.link)
+        // Shallow copy so props are not mutated; the linkified value is still
+        // what consumers receive.
+        const navPage = { ...page, link }
+        const current = link === asPath
+        const section = isSection(navPage, asPath)
         const pos = i + 1
         const state: NavState<T> = {
             current, 
@@ -43,18 +46,18 @@ const Navigation = <T extends PageInterface>({ router, items, children }: Props<
             first: pos === 1,
             last: pos === items.length,
             // todo: not a great heuristic. Maybe get this from the API
-            level: page.link.split(`/`).length,
+            level: link.split(`/`).length,
             key: page.hashID ?? page.id,
-            hasChildren: hasChildren(page),
-            children: getChildren(page),
-            slug: page.link.replace(/^\/|\/$/, ``)
+            hasChildren: hasChildren(navPage),
+            children: getChildren(navPage),
+            slug: link.replace(/^\/|\/$/, ``)
         }
         if (!state.key) {
             console.warn(`
 Found a nav item with no key property defined. Did you forget to add id or hashID to your GrpahQL query?
 `)
         }
-        return children(page, state)
+        return children(navPage, state)
     })
     return <>{navItems}</>
 }
